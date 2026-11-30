@@ -9,11 +9,11 @@ const LAST = num(YEARS[YEARS.length - 1]);
 
 // 한국사 시점 → 지도 연도. note 는 지도 아래 안내 (자료 한계는 ? 로 알린다)
 const ERAS = [
-  { k: '고조선', y: 'bc400', note: '고조선 경계는 대략적인 추정이에요 ? (기원전 400년 지도)' },
-  { k: '삼한', y: 'bc1', note: '삼한(마한·진한·변한) 경계 자료가 없어요 ? 같은 무렵인 기원전 1년 지도예요' },
-  { k: '삼국전기', s: '백제 전성기', y: '400' },
-  { k: '삼국중기', s: '고구려 전성기', y: '500' },
-  { k: '삼국후기', s: '신라 전성기', y: '600' },
+  { k: '고조선', y: 'bc400', note: '고조선 범위는 현행 교과서(비파형동검·탁자식 고인돌 분포) 기준 추정이에요 ?' },
+  { k: '삼한', y: 'bc1', note: '마한·진한·변한·부여·옥저·동예 경계는 교과서 지도 기준 추정이에요 ?' },
+  { k: '삼국전기', s: '백제 전성기', y: '400', note: '근초고왕(4세기 후반) 백제 최대 영토 · 교과서 지도 기준 추정 ?' },
+  { k: '삼국중기', s: '고구려 전성기', y: '500', note: '장수왕·문자왕(5세기 말) 고구려 최대 영토 · 교과서 지도 기준 추정 ?' },
+  { k: '삼국후기', s: '신라 전성기', y: '600', note: '진흥왕(6세기 후반) 신라 최대 영토 · 교과서 지도 기준 추정 ?' },
   { k: '남북국', y: '800' },
   { k: '고려전기', y: '1000' },
   { k: '고려후기', y: '1200', note: '1279~1400년 자료는 한반도를 원(대칸국)으로 그려서 1200년 지도를 써요' },
@@ -88,11 +88,11 @@ async function load(y) {
       rewind(f); const s = gpath(f); if (!s) continue;
       const p = f.properties || {};
       const b = gpath.bounds(f);
-      const o = { name: p.NAME || null, sub: p.SUBJECTO || null, part: p.PARTOF || null, P: p.P || 1, km2: p.km2 || 0, path: new Path2D(s), b, lx: p.lx, ly: p.ly };
+      const o = { name: p.NAME || null, sub: p.SUBJECTO || null, part: p.PARTOF || null, P: p.P || 1, E: p.E || 0, km2: p.km2 || 0, path: new Path2D(s), b, lx: p.lx, ly: p.ly };
       feats.push(o);
       if (o.name) {
-        const n = (byName[o.name] ||= { km2: 0, P: 3, big: null });
-        n.km2 += o.km2; n.P = Math.min(n.P, o.P);
+        const n = (byName[o.name] ||= { km2: 0, P: 3, E: 0, big: null });
+        n.km2 += o.km2; n.P = Math.min(n.P, o.P); n.E ||= o.E;
         if (!n.big || o.km2 > n.big.km2) n.big = o;
       }
     }
@@ -233,13 +233,13 @@ function showInfo(f) {
   const ratio = km / SK_KM2;
   const area = km ? `${rough ? '약 ' : ''}${km.toLocaleString('ko-KR')} km²${rough ? ' ' + q : ''}` : q;
   const areaNote = km ? `남한(약 10만 km²)의 ${ratio >= 10 ? Math.round(ratio) : ratio >= 1 ? ratio.toFixed(1) : ratio.toFixed(2)}배` : '';
-  const prec = { 1: `대략적 ${q}`, 2: '보통', 3: '국제법상 경계' }[n.P] || q;
+  const prec = f.E ? `교과서 지도 기준 추정 ${q}` : { 1: `대략적 ${q}`, 2: '보통', 3: '국제법상 경계' }[n.P] || q;
   const owner = f.sub && f.sub !== f.name ? `<dt>소속</dt><dd>${label(f.sub, yr)}</dd>` : '';
   openSheet(ko, `
     ${ko !== f.name ? `<div class="orig">${esc(f.name)}</div>` : ''}
     <dl class="facts">
       <dt>존재 연도</dt><dd>${life}<small>${lifeNote}</small></dd>
-      <dt>영토 크기</dt><dd>${area}<small>${areaNote}${areaNote ? ' · ' : ''}${fmtY(yr)} 지도 기준</small></dd>
+      <dt>영토 크기</dt><dd>${area}<small>${areaNote}${areaNote ? ' · ' : ''}${f.E ? '교과서 지도를 보고 다시 그린 경계로 계산' : fmtY(yr) + ' 지도 기준'}</small></dd>
       <dt>경계 정확도</dt><dd>${prec}</dd>${owner}
     </dl>
     <p class="foot">? 는 자료가 정확하지 않거나 없다는 뜻이에요</p>`);
@@ -389,7 +389,8 @@ function renderSettings() {
   <div class="group about"><h2>자료와 한계</h2>
     <p>지도: <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">historical-basemaps</a> (André Ourednik 외, GPL-3.0). 기원전 3000년부터 2010년까지 ${YEARS.length}장을 폰에 맞게 단순화했어요.</p>
     <p>존재 연도는 한국사 국가·주요 제국은 통설 연도, 나머지는 지도에 처음·마지막으로 나오는 해라 <span class="q">?</span>를 붙였어요. 영토 크기는 지도 모양으로 계산한 값이에요.</p>
-    <p>자료에 없는 경계는 지어내지 않았어요. 그래서 고조선·삼한처럼 자료가 거칠거나 없는 시대는 안내문과 <span class="q">?</span>로 표시해요.</p>
+    <p>고조선~삼국(기원전 400년~700년) 한반도 일대는 원자료가 틀린 곳이 많아(고조선 누락, 700년에 고구려·백제가 남아 있음 등) 우리역사넷(국사편찬위원회) 등 교과서 서술에 맞춰 경계를 다시 그렸어요. 대략적인 추정이라 <span class="q">?</span>를 붙였어요.</p>
+    <p>나머지 지역·시대는 자료 그대로예요. 자료에 없는 경계는 지어내지 않았어요.</p>
     <p>바탕 육지: Natural Earth (world-atlas, 퍼블릭 도메인)</p>
   </div>`;
   $('#setTab').onclick = (e) => {

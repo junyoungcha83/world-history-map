@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "description": "지도 자료 만들기 도구용 (앱 자체는 빌드 없이 동작)",
+  "devDependencies": {
+    "polygon-clipping": "0.15.7",
+    "topojson-client": "3.1.0",
+    "d3-geo": "3.1.1"
+  }
+}
