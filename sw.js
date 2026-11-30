@@ -1,8 +1,8 @@
 // 화면은 설치 때 담고, 연도별 지도(data/)는 처음 볼 때 담아 두어 다음부터 오프라인에서도 보인다.
 // 새 버전은 CACHE 이름과 ?v= 를 함께 올린다.
-const CACHE = 'whm-v2';
-const DATA = 'whm-data-v2'; // 지도 자료가 바뀌면 올린다
-const FILES = ['./', 'index.html', 'assets/app.css?v=2', 'assets/app.js?v=2', 'assets/vendor/d3.min.js', 'assets/vendor/topojson-client.min.js',
+const CACHE = 'whm-v3';
+const DATA = 'whm-data-v3'; // 지도 자료가 바뀌면 올린다
+const FILES = ['./', 'index.html', 'assets/app.css?v=2', 'assets/app.js?v=3', 'assets/vendor/d3.min.js', 'assets/vendor/topojson-client.min.js',
   'data/ko.json', 'data/names.json', 'data/land-110m.json', 'data/w_2010.json', 'manifest.webmanifest', 'assets/icon-192.png', 'assets/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== DATA).map((k) => caches.delete(k))))); self.clients.claim(); });

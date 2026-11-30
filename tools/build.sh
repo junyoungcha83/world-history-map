@@ -7,9 +7,13 @@
 cd "${0:A:h}/.."
 node tools/kr-shapes.mjs || exit 1
 [ -f raw/land-50m.json ] || curl -sSLo raw/land-50m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-50m.json
-RM=$(cat tools/kr/remove.json)
+# 연도별: 지울 이름 목록, 이름 바로잡기 표(tools/kr/rename.json)
+rm_of() { node -e "const r=require('./tools/kr/remove.json');process.stdout.write(JSON.stringify(r['$1']||[]))"; }
+rn_of() { node -e "const r=require('./tools/kr/rename.json');process.stdout.write(JSON.stringify(r['$1']||{}))"; }
 EACH='km2=Math.round(this.area/1e6), lx=this.centroidX==null?null:+this.centroidX.toFixed(2), ly=this.centroidY==null?null:+this.centroidY.toFixed(2), P=BORDERPRECISION||1, E=this.properties.E||0'
 for y in $(cat tools/years.txt); do
+  RM=$(rm_of $y); RN=$(rn_of $y)
+  REN="NAME=($RN)[NAME]||NAME, SUBJECTO=($RN)[SUBJECTO]||SUBJECTO, PARTOF=($RN)[PARTOF]||PARTOF"
   if grep -qx "$y" tools/kr/years.txt; then
     npx -y mapshaper@0.6 -i raw/world_$y.geojson name=w -i tools/kr/$y.geojson name=kr -i raw/land-50m.json \
       -clip target=kr land \
@@ -18,11 +22,13 @@ for y in $(cat tools/years.txt); do
       -each target=w "$EACH" -each target=kr "$EACH" \
       -simplify target=w 7% weighted keep-shapes \
       -merge-layers target=w,kr force name=w \
+      -each target=w "$REN" \
       -filter-fields target=w NAME,SUBJECTO,PARTOF,P,E,km2,lx,ly \
       -o target=w format=topojson quantization=40000 data/w_$y.json force >/dev/null 2>&1 || echo "실패 $y"
   else
     npx -y mapshaper@0.6 raw/world_$y.geojson \
       -filter 'this.isNull === false' \
+      -each "$REN" \
       -each "$EACH" \
       -simplify 7% weighted keep-shapes \
       -filter-fields NAME,SUBJECTO,PARTOF,P,E,km2,lx,ly \
