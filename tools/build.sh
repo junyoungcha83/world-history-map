@@ -30,7 +30,7 @@ for y in $(cat tools/years.txt); do
       -each target=w "$REN" $DS "${DJ[@]}" \
       -erase target=w kr \
       -each target=w "$EACH" -each target=kr "$EACH" -each target=kr "MEMBERS=null" \
-      -simplify target=w 7% weighted keep-shapes \
+      -simplify target=w interval=6000 keep-shapes \
       -merge-layers target=w,kr force name=w \
       -each target=w "$REN" \
       -filter-fields target=w NAME,SUBJECTO,PARTOF,P,E,km2,lx,ly,MEMBERS \
@@ -40,7 +40,7 @@ for y in $(cat tools/years.txt); do
       -filter 'this.isNull === false' \
       -each "$REN" $DS "${DJ[@]}" \
       -each "$EACH" \
-      -simplify 7% weighted keep-shapes \
+      -simplify interval=6000 keep-shapes \
       -filter-fields NAME,SUBJECTO,PARTOF,P,E,km2,lx,ly,MEMBERS \
       -o format=topojson quantization=40000 data/w_$y.json force >/dev/null 2>&1 || echo "실패 $y"
   fi

@@ -36,6 +36,11 @@ function rawGeom(y, name){ // 원자료에서 이름이 같은 조각들을 합�
     .flatMap((f) => f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates);
   return polys.length ? pc.union(...polys.map((p) => p)) : [];
 }
+function rawNull(y, bx) { // 원자료에서 이름 없는(자료 없음) 조각 중 상자 안 부분
+  const polys = rawFeats(y).filter((f) => f.geometry && !(f.properties && f.properties.NAME))
+    .flatMap((f) => f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates);
+  return polys.length ? pc.intersection(pc.union(...polys), bx) : [];
+}
 const box = (x0, y0, x1, y1) => [[[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]];
 const poly = (pts) => [[[...pts, pts[0]]]];
 const inter = (a, ...b) => pc.intersection(a, ...b);
@@ -128,9 +133,30 @@ pre('1945', ['Korea (USA)', MPN(inter(PEN, box(123, 33, 132, 38)))], ['Korea (US
 const HOKKAIDO = poly([[139.3, 41.9], [140.0, 41.35], [140.6, 41.6], [141.2, 41.72], [141.6, 41.75], [142.5, 41.9], [146.6, 42.6], [146.6, 45.8], [139.3, 45.8]]);
 const WAJINCHI = box(139.3, 41.3, 141.15, 42.0);
 for (const y of ['1492', '1500', '1650', '1700', '1715', '1783', '1800', '1815']) Y[y].push(['Ainu', MP(diff(HOKKAIDO, WAJINCHI))]);
+// 4) 유럽
+// 1100·1200년: 원자료가 보헤미아·오스트리아(빈·프라하)를 폴란드로 그림 — 둘 다 신성로마제국 안(보헤미아 공국, 오스트리아 변경백·공국)
+const BOHEMIA_AUSTRIA = poly([[12, 46.4], [17.2, 46.4], [17.2, 48.6], [18.9, 48.6], [18.9, 50.4], [16.5, 51.0], [14.8, 51.1], [12, 50.4]]);
+for (const y of ['1100', '1200']) (Y[y] ||= []).push(['Holy Roman Empire', MP(inter(pc.union(rawGeom(Number(y), 'Poland'), rawGeom(Number(y), 'Holy Roman Empire')), BOHEMIA_AUSTRIA))]);
+// 1200년 베를린 일대는 자료 없음 — 브란덴부르크 변경백국(1157~)은 신성로마제국
+Y['1200'].push(['Holy Roman Empire', MP(rawNull(1200, box(11, 51.2, 15.2, 53.8)))]);
+// 이베리아: 원자료가 무라비트(1100)·무와히드(1200)를 타호강 북쪽(톨레도·마드리드)까지 그림 — 카스티야가 1085년 톨레도 정복
+const N_TAGUS = poly([[-10, 39.75], [-2.0, 39.75], [-1.2, 40.6], [0.5, 41.0], [3.5, 42.6], [3.5, 44.5], [-10, 44.5]]);
+const N_1200 = poly([[-10, 39.3], [-4.5, 39.3], [-2.0, 39.6], [-1.0, 40.2], [0.5, 40.8], [3.5, 42.6], [3.5, 44.5], [-10, 44.5]]);
+(Y['1100'] ||= []).push(['Castilla', MP(inter(rawGeom(1100, 'Almoravid dynasty'), N_TAGUS, box(-7, 36, 4, 45)))],
+  ['León', MP(inter(rawGeom(1100, 'Almoravid dynasty'), N_TAGUS, box(-10, 36, -7, 45)))]);
+Y['1200'].push(['Castilla', MP(inter(rawGeom(1200, 'Almohad Caliphate'), N_1200, box(-7.3, 36, 4, 45)))],
+  ['Portugal', MP(inter(rawGeom(1200, 'Almohad Caliphate'), N_1200, box(-10, 36, -7.3, 45)))]);
+// 1400년: 원자료가 모스크바를 청장 칸국으로 그림 — 모스크바 대공국(킵차크 칸국의 종속국). 1492년 모양에서 노브고로드 병합(1478) 전 핵심부만
+Y['1400'].push(['Grand Duchy of Moscow', MP(inter(rawGeom(1492, 'Grand Duchy of Moscow'), box(34, 53.5, 45, 58.7)))]);
+
+// 1000년 원자료 ‘덴마크-노르웨이’ 한 덩어리에 그린란드가 붙어 있음 — 그린란드는 노르드인 정착지(985~)
+// 노르드인 정착지는 남서 해안(동·서 정착지)뿐 — 나머지 그린란드는 당시 원주민인 도싯 문화
+{ const GL = inter(rawGeom(1000, 'Denmark-Norway'), box(-75, 58, -10, 85)), SW = box(-54, 59.5, -43, 65.5);
+  (Y['1000'] ||= []).push(['Norse Greenland', MP(inter(GL, SW))], ['Dorset', MP(diff(GL, SW))]); }
+
 // 3) 만주: 1100년 하얼빈 일대는 여진(완안부), 요하 상류 쪽은 요 / 1200년 ‘몽골 제국’(1206 건국)은 아직 몽골 부족 — 만주는 금
 Y['1100'].push(['Jurchens', MP(inter(rawGeom(1100, 'Mongols'), box(123, 40, 136, 50)))], ['Liao', MP(inter(rawGeom(1100, 'Mongols'), box(117, 40, 123, 50)))]);
-Y['1200'] = [['Korea', MPN(inter(PEN, S_CHEOLLI))], ['Jin Empire', MPN(diff(PEN, S_CHEOLLI))], ['Jin Empire', MP(inter(rawGeom(1200, 'Mongol Empire'), box(122, 40, 136, 47.5)))]];
+Y['1200'] = [['Korea', MPN(inter(PEN, S_CHEOLLI))], ['Jin Empire', MPN(diff(PEN, S_CHEOLLI))], ['Jin Empire', MP(inter(rawGeom(1200, 'Mongol Empire'), box(122, 40, 136, 47.5)))], ...(Y['1200'] || [])];
 // 이름만 틀린 곳(경계는 그대로) — 연도별 [원자료 이름 → 바른 이름]
 const RENAME = {
   700: { 'Sui Empire': 'Tang Empire' },                       // 수는 618년 멸망
@@ -154,7 +180,25 @@ FIX([1783, 1800], { 'Zulu': 'Nguni' });                                         
 FIX([1600], { 'Inca Empire': 'Viceroyalty of Peru' });                               // 잉카 1533 멸망
 FIX([1100, 1200], { 'Tiahuanaco Empire': 'Andean states and chiefdoms', 'Wari': 'Andean states and chiefdoms' }); // 둘 다 1000년 무렵 쇠퇴
 FIX([600, 700], { 'Teotihuacan': 'Mesoamerican city-states and chiefdoms' });       // 테오티우아칸 550년 무렵 몰락
-FIX([1000], { 'Denmark-Norway': 'Norse Greenland' });
+FIX([1000], { 'Denmark-Norway': 'Denmark' });                                         // 덴마크-노르웨이 연합은 1524~ — 1000년엔 덴마크 왕국(그린란드는 위에서 노르드인 정착지로)
+// ── 유럽: 그 해에 없던 이름 ──
+FIX([1650, 1700, 1715, 1783, 1800], { 'Austrian Empire': 'Habsburg Monarchy' });     // 오스트리아 제국은 1804~
+FIX([1783], { 'Venetia': 'Venice', 'Netherlands': 'Dutch Republic', 'Poland': 'Polish–Lithuanian Commonwealth', 'Kingdom of the Two Sicilies': 'Naples' }); // 베네치아 공화국 ~1797, 네덜란드 공화국 ~1795, 폴란드-리투아니아 ~1795, 양시칠리아 1816~
+FIX([1800], { 'Venetia': 'Habsburg Monarchy', 'Kingdom of the Two Sicilies': 'Naples' });   // 캄포포르미오 조약(1797)으로 베네치아는 오스트리아령
+FIX([1815], { 'Venetia': 'Lombardy–Venetia', '       ': 'United Kingdom of the Netherlands' }); // 원자료 이름이 공백이었음
+FIX([1715, 1783, 1800], { 'United Kingdom': 'Great Britain' });                       // 그레이트브리튼 왕국 1707~1800, 연합왕국은 1801~
+FIX([1715], { 'Brandenburg': 'Prussia' });                                            // 프로이센 왕국 1701~
+FIX([1650, 1700, 1715], { 'Sardinia-Piedmont': 'Savoy' });                            // 사르데냐 왕국은 1720~
+FIX([1878, 1880, 1900], { 'Germany': 'German Empire', 'Italy': 'Kingdom of Italy' }); // 독일 제국 1871~1918
+FIX([1920, 1930, 1938], { 'Italy': 'Kingdom of Italy' });                             // 이탈리아 왕국 ~1946
+FIX([1920], { 'USSR': 'Soviet Russia' });                                             // 소련은 1922년 12월 수립
+FIX([1930], { 'White Russia': 'USSR' });                                              // 원자료가 소련 전체를 ‘백러시아’로 표기
+FIX([1000], { 'Khazars': 'Pechenegs' });                                              // 하자르 칸국 969년 무렵 멸망
+FIX([900], { 'Avars': 'Magyars' });                                                   // 아바르 칸국 796~803 멸망, 마자르 895~ 정착
+FIX([1279, 1300, 1400], { 'Bulgar Khanate': 'Golden Horde' });                        // 볼가 불가리아 1236~1240 몽골에 멸망
+FIX([1400], { 'Seljuk Caliphate': 'Ottoman Empire', 'Moldova': 'Moldavia' });         // 룸 술탄국 1308 멸망
+FIX([1279, 1300], { 'Ryazan': 'Rus principalities' });                                // 원자료의 ‘랴잔’이 키이우까지 덮음 — 킵차크 칸국 종속 루스 공국들
+FIX(['bc300'], { 'Italy': 'Italic peoples' });
 FIX([1492, 1500], { 'Denmark-Norway': 'Kalmar Union' });                             // 칼마르 동맹 1397~1523                                // 덴마크-노르웨이 연합은 1524~
 
 // 모든 해 공통: 같은 대상을 해마다 다르게 쓴 이름(철자·표기 차이)을 하나로 — 시뮬레이션에서 색이 바뀌지 않게
@@ -166,7 +210,10 @@ const ALIAS = {
   'Abdelouadides': 'Zayyanid Caliphate', 'Watassid Morocco': 'Wattasid Caliphate', 'Zaire (Belgium)': 'Belgian Congo', 'Algeria (FR)': 'Algeria (France)',
   'Abyssinia': 'Ethiopia', 'Khoiasan': 'Khoisan', 'Kushites': 'Kush', 'Mayas': 'Maya city-states', 'Maya states': 'Maya city-states', 'Maya chiefdoms and states': 'Maya city-states',
   'Ming Chinese Empire': 'Ming Empire', 'United States of America': 'United States', 'Mexihcah (Triple Alliance)': 'Aztec Empire',
-  'Ho-de-no-sau-nee-ga (Haudenosaunee)': 'Iroquois', 'Maoris': 'Maori', 'M?ori': 'Maori', 'Māori': 'Maori', 'New South Wales': 'New South Wales (UK)', 'Yup’ik/Cup’ik': "Yup'ik & Cup'ik", 'Inupiat': 'Inupiaq', 'Huari Empire': 'Wari', 'Toltec Empire': 'Toltec Empire',
+  'Ho-de-no-sau-nee-ga (Haudenosaunee)': 'Iroquois',
+  'Castilla': 'Castile', 'Castille': 'Castile', 'Kievan Rus': 'Kyivan Rus', 'Imperial Hungary': 'Hungary', 'Kingdom of Hungary': 'Hungary',
+  'English territory': 'England', 'Eastern Roman Empire': 'Byzantine Empire', 'Austria Hungary': 'Austro-Hungarian Empire', 'Swedes and Goths': 'Swedes',
+  'Slavonic tribes': 'Slavic tribes', 'Britany': 'Brittany', 'Burgandy': 'Burgundy', 'Maoris': 'Maori', 'M?ori': 'Maori', 'Māori': 'Maori', 'New South Wales': 'New South Wales (UK)', 'Yup’ik/Cup’ik': "Yup'ik & Cup'ik", 'Inupiat': 'Inupiaq', 'Huari Empire': 'Wari', 'Toltec Empire': 'Toltec Empire',
 };
 fs.writeFileSync(new URL('kr/rename.json', import.meta.url), JSON.stringify({ '*': ALIAS, ...RENAME }));
 

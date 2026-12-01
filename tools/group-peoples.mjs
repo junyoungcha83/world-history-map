@@ -15,7 +15,7 @@ function rep(g) { const P = g.type === 'Polygon' ? [g.coordinates] : g.coordinat
 const AM = (x, y) => x >= -170 && x <= -30 && y >= -56 && y <= 75;
 const OC = (x, y) => x >= 112 && x <= 155 && y >= -45 && y <= -10;
 // 묶지 않는 이름: 나라·제국·연맹·도시국가·식민지·유럽 세력
-const KEEP = /Empire|Kingdom|Confedera|Triple Alliance|states|city-states|chiefdoms|Viceroyalty|[Cc]olon|Spain|France|\(UK\)|United Kingdom|Britain|Netherlands|Dutch|Portug|New |Virginia|Florida|Carolina|Massachusetts|Louisiana|Luisiana|Quebec|Acadia|Rupert|Brazil|Guian|Guyana|Surinam|Cayenne|Essequibo|Hispaniola|Cuba|Jamaica|Puerto Rico|Santo Domingo|Hawai|Haudenosaunee|Iroquois|Powhatan|Mexihcah|Russia|Polynesians|Wales|Australia|Victoria|Queensland|Territory|Netherlands|Danemark|Denmark|Sweden/;
+const KEEP = /Kalmar|Norway|Danish|Empire|Kingdom|Confedera|Triple Alliance|states|city-states|chiefdoms|Viceroyalty|[Cc]olon|Spain|France|\(UK\)|United Kingdom|Britain|Netherlands|Dutch|Portug|New |Virginia|Florida|Carolina|Massachusetts|Louisiana|Luisiana|Quebec|Acadia|Rupert|Brazil|Guian|Guyana|Surinam|Cayenne|Essequibo|Hispaniola|Cuba|Jamaica|Puerto Rico|Santo Domingo|Hawai|Haudenosaunee|Iroquois|Powhatan|Mexihcah|Russia|Polynesians|Wales|Australia|Victoria|Queensland|Territory|Netherlands|Danemark|Denmark|Sweden/;
 // 1400년 문화권(사람 단위) 이름 — 아메리카
 const CULT = ['Subarctic forest hunter-gatherers', 'Athabaskan', 'Savanna hunter-gatherers', 'Patagonian shellfish and marine mammal hunters', 'Andean hunter-gatherers',
   'Amazon hunter-gatherers', 'Caribbean hunter-gatherers', 'Pampas cultures', 'North American Pacific foraging, hunting and fishing peoples', 'Plain bison hunters',
@@ -52,6 +52,11 @@ for (const [y, regs] of Object.entries(YEARS)) {
   const j = R(y); let n = 0; const groups = {};
   for (const f of j.features) {
     const p = f.properties || (f.properties = {}); if (!f.geometry) continue;
+    // 조각이 지역 밖까지 걸쳐 있으면(예: 1500년 칼마르 동맹 = 그린란드+스칸디나비아 한 덩어리) 건드리지 않는다
+    { const P = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates; let mnx = 999, mxx = -999;
+      for (const q of P) for (const [x] of q[0]) { if (x < mnx) mnx = x; if (x > mxx) mxx = x; }
+      if (regs.includes('AM') && mxx > -20 && mnx < -30) continue;
+      if (regs.includes('OC') && mnx < 105 && mxx > 112) continue; }
     // 이름 없는 조각(부족 땅 사이의 틈)은 그 자리의 문화권으로 채운다 — 틈이 지도에 얼룩덜룩하게 남지 않게
     if (!p.NAME) { const pt0 = rep(f.geometry);
       let g0 = null; if (regs.includes('AM') && AM(...pt0)) g0 = amGroup(pt0); else if (regs.includes('OC') && OC(...pt0)) g0 = ocGroup(pt0);
