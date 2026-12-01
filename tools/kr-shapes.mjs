@@ -52,6 +52,7 @@ const JEJU = box(126.0, 33.0, 127.1, 33.7);
 const SAGUN = box(126.3, 40.95, 127.7, 41.9), YUKJIN = box(129.3, 41.9, 130.95, 43.1);
 const TAIWAN = box(119.9, 21.8, 122.2, 25.4);
 const MP = (g) => ({ mp: g });   // 이미 MultiPolygon 인 도형
+const MPN = (g) => ({ mp: g, nc: true });   // 한반도(PEN) 안 도형 — 해안선이 이미 자세해 육지로 자르지 않는다
 
 const Y = {
   // 『관자』(기원전 7세기)에 ‘조선’이 처음 나온다 — 교과서의 고조선 세력 범위를 그대로 쓴다
@@ -100,14 +101,14 @@ const Y = {
 
   // ── 고려·조선(원자료는 1100·1530년에 남부가 비어 있고, 1279~1400년엔 한반도 전체가 원) ──
   // 993년 서희 담판·강동 6주로 압록강 하류까지 — 북동쪽은 여진(원자료는 요가 한반도 북부를 차지)
-  1000: [['Korea', MP(inter(PEN, S_CHEOLLI))], ['Jurchens', MP(diff(PEN, S_CHEOLLI))]],
-  1100: [['Korea', MP(inter(PEN, S_CHEOLLI))], ['Jurchens', MP(diff(PEN, S_CHEOLLI))]],
-  1279: [['Korea', MP(diff(inter(PEN, S_JABI), JEJU))], ['Great Khanate', MP(diff(PEN, diff(inter(PEN, S_JABI), JEJU)))]],
-  1300: [['Korea', MP(diff(inter(PEN, S_CHEOLLI), SSANG))], ['Great Khanate', MP(diff(PEN, diff(inter(PEN, S_CHEOLLI), SSANG)))]],
-  1400: [['Korea', MP(diff(PEN, SAGUN, YUKJIN))], ['Jurchens', MP(inter(PEN, pc.union(SAGUN, YUKJIN)))], ['Ming Empire', MP(rawGeom(1492, 'Ming Empire'))]],
-  1492: [['Korea', MP(PEN)], ['Mongols and Jurchens', MP(inter(rawGeom(1492, 'Chagatai Khanate'), box(97, 35, 146, 60)))]],
-  1500: [['Korea', MP(PEN)], ['Mongols and Jurchens', MP(inter(rawGeom(1500, 'Chagatai Khanate'), box(97, 35, 146, 60)))]],
-  1530: [['Korea', MP(PEN)]],
+  1000: [['Korea', MPN(inter(PEN, S_CHEOLLI))], ['Jurchens', MPN(diff(PEN, S_CHEOLLI))]],
+  1100: [['Korea', MPN(inter(PEN, S_CHEOLLI))], ['Jurchens', MPN(diff(PEN, S_CHEOLLI))]],
+  1279: [['Korea', MPN(diff(inter(PEN, S_JABI), JEJU))], ['Great Khanate', MPN(diff(PEN, diff(inter(PEN, S_JABI), JEJU)))]],
+  1300: [['Korea', MPN(diff(inter(PEN, S_CHEOLLI), SSANG))], ['Great Khanate', MPN(diff(PEN, diff(inter(PEN, S_CHEOLLI), SSANG)))]],
+  1400: [['Korea', MPN(diff(PEN, SAGUN, YUKJIN))], ['Jurchens', MPN(inter(PEN, pc.union(SAGUN, YUKJIN)))], ['Ming Empire', MP(rawGeom(1492, 'Ming Empire'))]],
+  1492: [['Korea', MPN(PEN)], ['Mongols and Jurchens', MP(inter(rawGeom(1492, 'Chagatai Khanate'), box(97, 35, 146, 60)))]],
+  1500: [['Korea', MPN(PEN)], ['Mongols and Jurchens', MP(inter(rawGeom(1500, 'Chagatai Khanate'), box(97, 35, 146, 60)))]],
+  1530: [['Korea', MPN(PEN)]],
   // 타이완: 청 편입(1683)~시모노세키 조약(1895)은 청, 그 뒤 1945년까지 일본
   // 할하 몽골은 1691년 청에 복속(원자료는 ‘중앙아시아 칸국들’)
   1700: [['Manchu Empire', MP(pc.union(TAIWAN, inter(rawGeom(1700, 'central Asian khanates'), box(100, 41, 125, 54))))]], 1715: [['Manchu Empire', MP(TAIWAN)]], 1783: [['Qing Empire', MP(TAIWAN)]], 1800: [['Qing Empire', MP(TAIWAN)]],
@@ -115,10 +116,23 @@ const Y = {
   1900: [['Imperial Japan', MP(TAIWAN)]], 1914: [['Empire of Japan', MP(TAIWAN)]], 1920: [['Empire of Japan', MP(TAIWAN)]],
   1930: [['Empire of Japan', MP(TAIWAN)]], 1938: [['Empire of Japan', MP(TAIWAN)]],
 };
+// ── 덧붙이는 보정(같은 해에 여러 개면 앞에 넣는다 = 우선) ──
+const pre = (y, ...entries) => { Y[y] = [...entries, ...(Y[y] || [])]; };
+// 1) 해안 빈 곳: 한 나라가 한반도 전체를 가진 해는 2010년 남북한 모양(해안선이 자세함)으로 채운다
+for (const y of ['1600', '1650', '1700', '1715', '1783', '1800', '1815', '1878', '1880', '1900']) pre(y, ['Korea', MPN(PEN)]);
+for (const y of ['1914', '1920', '1930', '1938']) pre(y, ['Empire of Japan', MPN(PEN)]);
+pre('1945', ['Korea (USA)', MPN(inter(PEN, box(123, 33, 132, 38)))], ['Korea (USSR)', MPN(diff(PEN, box(123, 33, 132, 38)))]); // 북위 38도선
+// 2) 홋카이도(에조치): 1869년 개척사 설치 전에는 남서쪽 끝(와진치·마쓰마에번)만 일본, 나머지는 아이누 땅
+const HOKKAIDO = poly([[139.3, 41.9], [140.0, 41.35], [140.6, 41.6], [141.2, 41.72], [141.6, 41.75], [142.5, 41.9], [146.6, 42.6], [146.6, 45.8], [139.3, 45.8]]);
+const WAJINCHI = box(139.3, 41.3, 141.15, 42.0);
+for (const y of ['1492', '1500', '1650', '1700', '1715', '1783', '1800', '1815']) Y[y].push(['Ainu', MP(diff(HOKKAIDO, WAJINCHI))]);
+// 3) 만주: 1100년 하얼빈 일대는 여진(완안부), 요하 상류 쪽은 요 / 1200년 ‘몽골 제국’(1206 건국)은 아직 몽골 부족 — 만주는 금
+Y['1100'].push(['Jurchens', MP(inter(rawGeom(1100, 'Mongols'), box(123, 40, 136, 50)))], ['Liao', MP(inter(rawGeom(1100, 'Mongols'), box(117, 40, 123, 50)))]);
+Y['1200'] = [['Korea', MPN(inter(PEN, S_CHEOLLI))], ['Jin Empire', MPN(diff(PEN, S_CHEOLLI))], ['Jin Empire', MP(inter(rawGeom(1200, 'Mongol Empire'), box(122, 40, 136, 47.5)))]];
 // 이름만 틀린 곳(경계는 그대로) — 연도별 [원자료 이름 → 바른 이름]
 const RENAME = {
   700: { 'Sui Empire': 'Tang Empire' },                       // 수는 618년 멸망
-  1200: { 'Liao': 'Jin Empire', 'Goryeo': 'Korea', 'Imperial Japan (Fujiwara)': 'Shogun Japan (Kamakura)' }, // 요 1125 멸망, 가마쿠라 막부 1185~
+  1200: { 'Liao': 'Jin Empire', 'Goryeo': 'Korea', 'Imperial Japan (Fujiwara)': 'Shogun Japan (Kamakura)', 'Mongol Empire': 'Mongols' },
   1400: { 'Great Khanate': 'Northern Yuan', 'Shogun Japan (Kamakura)': 'Shogun Japan (Muromachi)' },        // 명 1368 건국, 무로마치 1336~
   1700: { 'Post-Ming Warlords': 'Manchu Empire', 'Dutch Formosa': 'Manchu Empire', 'Middag Kingdom': 'Manchu Empire' }, // 삼번의 난 1681 평정
   1914: { 'Manchu Empire': 'Republic of China' },             // 청 1912 멸망
@@ -130,12 +144,13 @@ const NAMES = new Set();
 for (const [y, list] of Object.entries(Y)) {
   const feats = []; let taken = [];
   for (const [name, ...rings] of list) {
+    const nc = rings.every((r) => r && r.nc);
     let g = pc.union(...rings.map((r) => (r && r.mp ? r.mp : [close(r)])));
     if (taken.length) g = pc.difference(g, ...taken);
     if (!g.length) { console.log('빈 모양', y, name); continue; }
     taken.push(g);
     NAMES.add(name);
-    feats.push({ type: 'Feature', properties: { NAME: name, SUBJECTO: name, PARTOF: name, BORDERPRECISION: 1, E: 1 }, geometry: { type: 'MultiPolygon', coordinates: g } });
+    feats.push({ type: 'Feature', properties: { NAME: name, SUBJECTO: name, PARTOF: name, BORDERPRECISION: 1, E: 1, NC: nc ? 1 : 0 }, geometry: { type: 'MultiPolygon', coordinates: g } });
   }
   fs.writeFileSync(new URL(`kr/${y}.geojson`, import.meta.url), JSON.stringify({ type: 'FeatureCollection', features: feats }));
 }
@@ -143,6 +158,6 @@ for (const [y, list] of Object.entries(Y)) {
 const OLD = ['Gojoseon', 'Koguryo', 'Paekche', 'Silla', 'Silia', 'Gaya', 'Balhae', 'Parhae', 'Koreans', 'Paleo-Koreans', 'Korea', 'Goryeo'];
 fs.writeFileSync(new URL('kr/years.txt', import.meta.url), Object.keys(Y).join('\n') + '\n');
 // 원자료에서 지울 한국사 이름 — 한반도를 새로 그리는 해만(타이완만 고치는 해는 지우지 않음)
-const TW_ONLY = new Set(['1700','1715','1783','1800','1815','1878','1880','1900','1914','1920','1930','1938']);
-fs.writeFileSync(new URL('kr/remove.json', import.meta.url), JSON.stringify(Object.fromEntries(Object.keys(Y).map((y) => [y, TW_ONLY.has(y) ? [] : OLD]))));
+const TW_ONLY = new Set(['1914','1920','1930','1938','1945']);   // 한반도의 ‘Korea’ 조각을 지우지 않는 해
+fs.writeFileSync(new URL('kr/remove.json', import.meta.url), JSON.stringify(Object.fromEntries(Object.keys(Y).map((y) => [y, TW_ONLY.has(y) ? (y === '1200' ? [] : []) : OLD]))));
 console.log('연도', Object.keys(Y).length, '이름', [...NAMES].join(','));

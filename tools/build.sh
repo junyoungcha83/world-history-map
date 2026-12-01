@@ -16,7 +16,10 @@ for y in $(cat tools/years.txt); do
   REN="NAME=($RN)[NAME]||NAME, SUBJECTO=($RN)[SUBJECTO]||SUBJECTO, PARTOF=($RN)[PARTOF]||PARTOF"
   if grep -qx "$y" tools/kr/years.txt; then
     npx -y mapshaper@0.6 -i raw/world_$y.geojson name=w -i tools/kr/$y.geojson name=kr -i raw/land-50m.json \
+      -filter target=kr 'NC == 1' + name=krn \
+      -filter target=kr 'NC != 1' \
       -clip target=kr land \
+      -merge-layers target=kr,krn force name=kr \
       -filter target=w "this.isNull === false && $RM.indexOf(NAME) < 0" \
       -erase target=w kr \
       -each target=w "$EACH" -each target=kr "$EACH" \
