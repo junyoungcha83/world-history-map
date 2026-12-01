@@ -88,7 +88,7 @@ async function load(y) {
       rewind(f); const s = gpath(f); if (!s) continue;
       const p = f.properties || {};
       const b = gpath.bounds(f);
-      const o = { name: p.NAME || null, sub: p.SUBJECTO || null, part: p.PARTOF || null, P: p.P || 1, E: p.E || 0, km2: p.km2 || 0, path: new Path2D(s), b, lx: p.lx, ly: p.ly };
+      const o = { name: p.NAME || null, sub: p.SUBJECTO || null, part: p.PARTOF || null, P: p.P || 1, E: p.E || 0, km2: p.km2 || 0, members: p.MEMBERS ? p.MEMBERS.split('|') : null, path: new Path2D(s), b, lx: p.lx, ly: p.ly };
       feats.push(o);
       if (o.name) {
         const n = (byName[o.name] ||= { km2: 0, P: 3, E: 0, big: null });
@@ -243,6 +243,7 @@ function showInfo(f) {
       <dt>영토 크기</dt><dd>${area}<small>${areaNote}${areaNote ? ' · ' : ''}${f.E ? '교과서 지도를 보고 다시 그린 경계로 계산' : fmtY(yr) + ' 지도 기준'}</small></dd>
       <dt>경계 정확도</dt><dd>${prec}</dd>${owner}
     </dl>
+    ${f.members ? `<details class="mem"><summary>이 문화권에 묶은 부족·민족 ${f.members.length}개 (원자료)</summary><p>${f.members.map(esc).join(' · ')}</p><p class="foot">원자료는 이 해만 부족 단위로 잘게 나뉘어 있어서, 다른 해와 같은 크기의 문화권으로 묶어 보여 줘요.</p></details>` : ''}
     <p class="foot">? 는 자료가 정확하지 않거나 없다는 뜻이에요</p>`);
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -392,6 +393,7 @@ function renderSettings() {
     <p>존재 연도는 한국사 국가·주요 제국은 통설 연도, 나머지는 지도에 처음·마지막으로 나오는 해라 <span class="q">?</span>를 붙였어요. 영토 크기는 지도 모양으로 계산한 값이에요.</p>
     <p>고조선~삼국(기원전 400년~700년) 한반도 일대는 원자료가 틀린 곳이 많아(고조선 누락, 700년에 고구려·백제가 남아 있음 등) 우리역사넷(국사편찬위원회) 등 교과서 서술에 맞춰 경계를 다시 그렸어요. 대략적인 추정이라 <span class="q">?</span>를 붙였어요.</p>
     <p>고려·조선(1000~1530년)도 원자료가 남부를 비우거나 한반도 전체를 원으로 그린 곳이 있어, 천리장성·원 간섭기(쌍성총관부·동녕부·탐라총관부)·4군 6진 등 교과서 서술에 맞춰 고쳤어요. 동아시아의 틀린 나라 이름(700년 수→당, 1200년 요→금, 1400년 원→명·북원, 1914년 청→중화민국 등)과 타이완의 주인(청 1683~1895, 일본 1895~1945)도 바로잡았어요.</p>
+    <p>아메리카(1492~1715년)·호주(1600~1815년)는 원자료가 그 해만 부족·언어집단 수백~천여 개로 잘게 나뉘어 있어, 다른 해와 같은 크기의 문화권(예: 대평원 들소 사냥꾼, 오스트레일리아 원주민)으로 묶었어요. 묶인 부족 이름은 팝업에서 볼 수 있어요. 아프리카·아메리카에서 그 해에 없던 나라 이름(1600년 잉카, 1945년 말리·베냉 등)도 바로잡았어요.</p>
     <p>나머지 지역·시대는 자료 그대로예요. 자료에 없는 경계는 지어내지 않았어요.</p>
     <p>바탕 육지: Natural Earth (world-atlas, 퍼블릭 도메인)</p>
   </div>`;

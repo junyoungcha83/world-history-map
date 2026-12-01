@@ -9,32 +9,39 @@ node tools/kr-shapes.mjs || exit 1
 [ -f raw/land-50m.json ] || curl -sSLo raw/land-50m.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-50m.json
 # 연도별: 지울 이름 목록, 이름 바로잡기 표(tools/kr/rename.json)
 rm_of() { node -e "const r=require('./tools/kr/remove.json');process.stdout.write(JSON.stringify(r['$1']||[]))"; }
-rn_of() { node -e "const r=require('./tools/kr/rename.json');process.stdout.write(JSON.stringify(r['$1']||{}))"; }
+rn_of() { node -e "const r=require('./tools/kr/rename.json');process.stdout.write(JSON.stringify({...r['*'],...(r['$1']||{})}))"; }
+# 민족·부족이 지나치게 잘게 나뉜 해는 문화권으로 묶은 원자료(raw-g, tools/group-peoples.mjs)를 쓰고 이름별로 합친다
+node tools/group-peoples.mjs >/dev/null || exit 1
+DISSOLVE='-dissolve NAME copy-fields=SUBJECTO,PARTOF,BORDERPRECISION calc=MEMBERS=collect(ORIG)'
+JOINM='MEMBERS = Array.isArray(MEMBERS) ? (MEMBERS.filter(Boolean).join("|") || null) : (MEMBERS || null)'
 EACH='km2=Math.round(this.area/1e6), lx=this.centroidX==null?null:+this.centroidX.toFixed(2), ly=this.centroidY==null?null:+this.centroidY.toFixed(2), P=BORDERPRECISION||1, E=this.properties.E||0'
 for y in $(cat tools/years.txt); do
   RM=$(rm_of $y); RN=$(rn_of $y)
+  SRC=raw/world_$y.geojson; DS=(); DJ=(-each "MEMBERS=null")
+  if [ -f raw-g/world_$y.geojson ]; then SRC=raw-g/world_$y.geojson; DS=(${=DISSOLVE}); DJ=(-each "$JOINM"); fi
   REN="NAME=($RN)[NAME]||NAME, SUBJECTO=($RN)[SUBJECTO]||SUBJECTO, PARTOF=($RN)[PARTOF]||PARTOF"
   if grep -qx "$y" tools/kr/years.txt; then
-    npx -y mapshaper@0.6 -i raw/world_$y.geojson name=w -i tools/kr/$y.geojson name=kr -i raw/land-50m.json \
+    npx -y mapshaper@0.6 -i $SRC name=w -i tools/kr/$y.geojson name=kr -i raw/land-50m.json \
       -filter target=kr 'NC == 1' + name=krn \
       -filter target=kr 'NC != 1' \
       -clip target=kr land \
       -merge-layers target=kr,krn force name=kr \
       -filter target=w "this.isNull === false && $RM.indexOf(NAME) < 0" \
+      -each target=w "$REN" $DS "${DJ[@]}" \
       -erase target=w kr \
-      -each target=w "$EACH" -each target=kr "$EACH" \
+      -each target=w "$EACH" -each target=kr "$EACH" -each target=kr "MEMBERS=null" \
       -simplify target=w 7% weighted keep-shapes \
       -merge-layers target=w,kr force name=w \
       -each target=w "$REN" \
-      -filter-fields target=w NAME,SUBJECTO,PARTOF,P,E,km2,lx,ly \
+      -filter-fields target=w NAME,SUBJECTO,PARTOF,P,E,km2,lx,ly,MEMBERS \
       -o target=w format=topojson quantization=40000 data/w_$y.json force >/dev/null 2>&1 || echo "실패 $y"
   else
-    npx -y mapshaper@0.6 raw/world_$y.geojson \
+    npx -y mapshaper@0.6 $SRC \
       -filter 'this.isNull === false' \
-      -each "$REN" \
+      -each "$REN" $DS "${DJ[@]}" \
       -each "$EACH" \
       -simplify 7% weighted keep-shapes \
-      -filter-fields NAME,SUBJECTO,PARTOF,P,E,km2,lx,ly \
+      -filter-fields NAME,SUBJECTO,PARTOF,P,E,km2,lx,ly,MEMBERS \
       -o format=topojson quantization=40000 data/w_$y.json force >/dev/null 2>&1 || echo "실패 $y"
   fi
 done

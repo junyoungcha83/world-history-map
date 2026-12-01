@@ -82,3 +82,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .phint { font-size: 12.5px; color: var(--sub); margin: 8px 0 0; }
 
 .toast { position: fixed; left: 50%; bottom: calc(var(--bot) + 76px); transform: translateX(-50%); background: rgba(30,30,30,.88); color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 14px; z-index: 30; max-width: 88vw; text-align: center; }
+
+.mem{margin:4px 0 8px;font-size:13px}
+.mem summary{cursor:pointer;color:var(--accent);font-weight:600}
+.mem p{margin:6px 0;line-height:1.5;color:var(--ink)}

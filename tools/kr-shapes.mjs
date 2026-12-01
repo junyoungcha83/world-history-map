@@ -106,7 +106,9 @@ const Y = {
   1279: [['Korea', MPN(diff(inter(PEN, S_JABI), JEJU))], ['Great Khanate', MPN(diff(PEN, diff(inter(PEN, S_JABI), JEJU)))]],
   1300: [['Korea', MPN(diff(inter(PEN, S_CHEOLLI), SSANG))], ['Great Khanate', MPN(diff(PEN, diff(inter(PEN, S_CHEOLLI), SSANG)))]],
   1400: [['Korea', MPN(diff(PEN, SAGUN, YUKJIN))], ['Jurchens', MPN(inter(PEN, pc.union(SAGUN, YUKJIN)))], ['Ming Empire', MP(rawGeom(1492, 'Ming Empire'))]],
-  1492: [['Korea', MPN(PEN)], ['Mongols and Jurchens', MP(inter(rawGeom(1492, 'Chagatai Khanate'), box(97, 35, 146, 60)))]],
+  1492: [['Korea', MPN(PEN)], ['Mongols and Jurchens', MP(inter(rawGeom(1492, 'Chagatai Khanate'), box(97, 35, 146, 60)))],
+    // 원자료 1492년엔 잉카(1438~1533)·마야·믹스텍이 빠져 있어 8년 뒤(1500년) 모양을 쓴다
+    ['Inca Empire', MP(rawGeom(1500, 'Inca Empire'))], ['Maya city-states', MP(rawGeom(1500, 'Maya city-states'))], ['Mixtec Empire', MP(rawGeom(1500, 'Mixtec Empire'))]],
   1500: [['Korea', MPN(PEN)], ['Mongols and Jurchens', MP(inter(rawGeom(1500, 'Chagatai Khanate'), box(97, 35, 146, 60)))]],
   1530: [['Korea', MPN(PEN)]],
   // 타이완: 청 편입(1683)~시모노세키 조약(1895)은 청, 그 뒤 1945년까지 일본
@@ -137,7 +139,36 @@ const RENAME = {
   1700: { 'Post-Ming Warlords': 'Manchu Empire', 'Dutch Formosa': 'Manchu Empire', 'Middag Kingdom': 'Manchu Empire' }, // 삼번의 난 1681 평정
   1914: { 'Manchu Empire': 'Republic of China' },             // 청 1912 멸망
 };
-fs.writeFileSync(new URL('kr/rename.json', import.meta.url), JSON.stringify(RENAME));
+// ── 아프리카·아메리카: 그 해에 없던 나라 이름 바로잡기 ──
+const FIX = (years, map) => { for (const y of years) RENAME[y] = { ...(RENAME[y] || {}), ...map }; };
+FIX([800, 900, 1000, 1100, 1200], { 'Ghana': 'Empire of Ghana' });                 // 가나 제국(~1240) — 현대 가나와 이름이 섞여 있었음
+FIX([1920, 1930], { 'Ghana': 'Gold Coast' });                                       // 영국령 골드코스트(가나 독립 1957)
+FIX([1900, 1914, 1920, 1930, 1945], { 'Algeria': 'Algeria (France)' });            // 프랑스령 알제리(1830~1962)
+FIX([1945], { 'Mali': 'French Sudan', 'Benin': 'Dahomey (France)', 'Congo': 'Congo (France)' }); // 말리 독립 1960, 다호메이→베냉 1975
+FIX([1960], { 'Benin': 'Dahomey' });
+FIX([1900], { 'Benin': 'Southern Nigeria (UK)' });                                   // 베냉 왕국 1897 영국 점령
+FIX([700], { 'Kush': 'Cushites' });                                                  // 쿠시 왕국은 4세기에 끝남 — 이 조각은 아프리카의 뿔(쿠시계 민족)
+FIX([1600, 1650, 1700, 1715, 1783, 1800], { 'Songhai': 'Dendi Kingdom' });          // 송가이 1591 멸망, 남은 세력이 덴디 왕국
+FIX([1000, 1100, 1200, 1279, 1300, 1400, 1492, 1500], { 'Merina Kingdom': 'Madagascar' }); // 메리나 왕국은 16세기에 성립
+FIX([1783, 1800], { 'Zulu': 'Nguni' });                                              // 줄루 왕국 1816 성립 — 그 전은 응구니 부족들
+FIX([1600], { 'Inca Empire': 'Viceroyalty of Peru' });                               // 잉카 1533 멸망
+FIX([1100, 1200], { 'Tiahuanaco Empire': 'Andean states and chiefdoms', 'Wari': 'Andean states and chiefdoms' }); // 둘 다 1000년 무렵 쇠퇴
+FIX([600, 700], { 'Teotihuacan': 'Mesoamerican city-states and chiefdoms' });       // 테오티우아칸 550년 무렵 몰락
+FIX([1000], { 'Denmark-Norway': 'Norse Greenland' });
+FIX([1492, 1500], { 'Denmark-Norway': 'Kalmar Union' });                             // 칼마르 동맹 1397~1523                                // 덴마크-노르웨이 연합은 1524~
+
+// 모든 해 공통: 같은 대상을 해마다 다르게 쓴 이름(철자·표기 차이)을 하나로 — 시뮬레이션에서 색이 바뀌지 않게
+const ALIAS = {
+  'Bantu': 'Bantu peoples', 'Touareg': 'Tuaregs', 'Tuareg Nomadic Tribes': 'Tuaregs', 'Saharan Nomadic Tribes': 'Saharan pastoral nomads',
+  'Berber Tribes': 'Berbers', 'Aboriginal tribes': 'Australian aboriginal hunter-gatherers', 'Aboriginal Tasmanians': 'Tasmanian hunter-gatherers',
+  'Athabascan': 'Athabaskan', 'Ainus': 'Ainu', 'Sultinate of Zanzibar': 'Sultanate of Zanzibar', 'Boethuk': 'Beothuk', 'Navaho': 'Navajo', 'Hopie': 'Hopi',
+  'Silia': 'Silla', 'Chinese Warlords': 'Chinese warlords', 'Sami': 'Saami', 'Samis': 'Saami', 'Sámi': 'Saami', 'Wadai Empire': 'Wadai', 'Tekrur': 'Takrur',
+  'Abdelouadides': 'Zayyanid Caliphate', 'Watassid Morocco': 'Wattasid Caliphate', 'Zaire (Belgium)': 'Belgian Congo', 'Algeria (FR)': 'Algeria (France)',
+  'Abyssinia': 'Ethiopia', 'Khoiasan': 'Khoisan', 'Kushites': 'Kush', 'Mayas': 'Maya city-states', 'Maya states': 'Maya city-states', 'Maya chiefdoms and states': 'Maya city-states',
+  'Ming Chinese Empire': 'Ming Empire', 'United States of America': 'United States', 'Mexihcah (Triple Alliance)': 'Aztec Empire',
+  'Ho-de-no-sau-nee-ga (Haudenosaunee)': 'Iroquois', 'Maoris': 'Maori', 'M?ori': 'Maori', 'Māori': 'Maori', 'New South Wales': 'New South Wales (UK)', 'Yup’ik/Cup’ik': "Yup'ik & Cup'ik", 'Inupiat': 'Inupiaq', 'Huari Empire': 'Wari', 'Toltec Empire': 'Toltec Empire',
+};
+fs.writeFileSync(new URL('kr/rename.json', import.meta.url), JSON.stringify({ '*': ALIAS, ...RENAME }));
 
 const close = (r) => (r[0].join() === r[r.length - 1].join() ? r : [...r, r[0]]);
 const NAMES = new Set();
